@@ -1,5 +1,7 @@
 # Code Security Scanner
 
+**Navegação** · [Estado](#estado) · [Como executar](#como-executar) · [Testes](#testes) · [Código e estudo](docs/ENGENHARIA_REVERSA.md)
+
 Analisador estático **somente leitura**, baseado em regras; procura construções que merecem revisão em Python/JavaScript/TypeScript. Emite JSON com arquivo, linha, severidade e regra.
 
 ## Estado
@@ -43,3 +45,7 @@ Projeto de Engenharia de Software mantido na conta [juniordev830](https://github
 O [guia de validação](docs/GUIA_DE_VALIDACAO.md) descreve o estado do código, as verificações reproduzíveis e os riscos a observar ao revisar novas alterações.
 
 Ao integrar a biblioteca diretamente em outro sistema, `scan()` agora exige uma pasta existente e aceita apenas nomes simples de diretórios em `exclude`. Caminhos de arquivos, diretórios ausentes ou exclusões com `../` e separadores retornam erro em vez de serem tratados como uma análise limpa. A CLI mantém os mesmos critérios.
+
+## Código e roteiro de estudo
+
+Como sinalizar uma leitura incompleta sem produzir a impressão de que toda a base foi verificada? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
