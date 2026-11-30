@@ -55,3 +55,9 @@ Como sinalizar uma leitura incompleta sem produzir a impressão de que toda a ba
 Agora lê também JSON, YAML, TOML, arquivos `.env*` e Dockerfiles, mantendo o limite de leitura e a falha por análise incompleta. Detecta formatos conhecidos de credenciais GitHub/AWS e chaves privadas sem reproduzir valores em JSON/SARIF, SQL interpolado em chamadas Python, desativação de TLS, pickle/YAML inseguros, root explícito e possíveis segredos em Docker, e combinações arriscadas em workflows privilegiados. Exemplos de SQL com parâmetros e TLS validado permanecem limpos.
 
 Um achado é uma indicação para revisão: concatenação de fragmentos SQL constantes pode gerar falso positivo; aliases, autorização, CSRF, SSRF, CORS e fluxos de dados exigem análise especializada. Ausência de achados não comprova ausência de vulnerabilidades. Dependências requerem auditoria contra bases atualizadas, separada deste scanner. Rotacione credenciais confirmadas antes de remover ocorrências do código; nunca copie valores para issues ou logs.
+
+## CI de segurança
+
+`security.yml` roda em PRs (incluindo dependências), pushes na main, tags `v*`, execução manual e semanalmente. Falha em achados altos ou varredura incompleta e preserva JSON/SARIF redigidos como artifacts por 14 dias. Não usa secrets da aplicação nem permissões de escrita. O workflow é reutilizável por outros repositórios, com scanner e actions fixados por SHA; exclusões só se justificam para diretórios de dados revisados e devem ser documentadas. Não há upload automático para Code Scanning: SARIF é entregue como artifact, sem depender de licença ou ampliar permissões.
+
+Este gate de fonte não consulta banco de CVEs. Execute os gates existentes de npm/pip e revisão de autenticação, autorização, XSS, CSRF, SSRF, CORS e WebSockets conforme o projeto. Aprovação deste workflow isoladamente não é homologação de produção.

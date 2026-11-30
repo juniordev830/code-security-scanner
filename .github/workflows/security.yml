@@ -1,0 +1,62 @@
+name: Security gates
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  schedule:
+    - cron: '17 7 * * 2'
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      exclude_names:
+        description: 'Reviewed data-only directory names, comma separated'
+        type: string
+        default: ''
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: security-${{ github.repository }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  source-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: juniordev830/code-security-scanner
+          ref: eacd1c0ac6e27e1b5d9518adc7cfca4f1c75e785
+          path: .security-tools
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Scan source and preserve exit status
+        env:
+          EXCLUDE_NAMES: ${{ inputs.exclude_names }}
+        run: |
+          python - <<'PY'
+          import os, pathlib, subprocess
+          args=['python','.security-tools/scanner.py','.', '--exclude','.security-tools','--exclude','.security-reports','--fail-on','high']
+          for name in os.getenv('EXCLUDE_NAMES','').split(','):
+              if name.strip(): args += ['--exclude',name.strip()]
+          pathlib.Path('.security-reports').mkdir(exist_ok=True)
+          codes=[]
+          for format, filename in [('json','security.json'),('sarif','security.sarif')]:
+              with open('.security-reports/'+filename,'w') as output:
+                  codes.append(subprocess.run(args+['--format',format],stdout=output).returncode)
+          raise SystemExit(max(codes))
+          PY
+      - name: Upload redacted reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: security-source-${{ github.run_id }}
+          path: .security-reports/
+          retention-days: 14
+          if-no-files-found: error
