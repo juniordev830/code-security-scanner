@@ -9,6 +9,7 @@ import re
 import stat
 import tokenize
 from pathlib import Path
+from security_rules import additional_findings
 
 # Match each rule only against languages it is intended to analyze.
 RULES = (
@@ -19,9 +20,9 @@ RULES = (
     ('PY-OS-SYSTEM', 'high', re.compile(r'\bos\.system\s*\('),
      'Direct shell command execution', frozenset({'.py'})),
     ('WEB-INNERHTML', 'medium', re.compile(r'\.innerHTML\s*='),
-     'Review DOM HTML insertion', frozenset({'.js', '.ts', '.jsx', '.tsx'})),
+     'Review DOM HTML insertion', frozenset({'.js', '.ts', '.jsx', '.tsx', '.mjs', '.cjs'})),
 )
-EXTENSIONS = {'.py', '.js', '.ts', '.jsx', '.tsx'}
+EXTENSIONS = {'.py', '.js', '.ts', '.jsx', '.tsx', '.mjs', '.cjs', '.yml', '.yaml', '.env', '.toml', '.json'}
 SKIP = {'.git', 'node_modules', '.venv', 'dist', 'build', '__pycache__'}
 MAX_FILE_BYTES = 256_000
 INCOMPLETE_SCAN_RULE = 'SCAN-INCOMPLETE'
@@ -97,6 +98,15 @@ def python_call_findings(source: str) -> set[tuple[int, str]] | None:
     except (SyntaxError, ValueError, RecursionError):
         return None
     found = set()
+    os_aliases = {'os'}
+    system_aliases = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            os_aliases.update(alias.asname or 'os' for alias in node.names if alias.name == 'os')
+        elif isinstance(node, ast.ImportFrom) and node.module == 'os':
+            system_aliases.update(
+                alias.asname or 'system' for alias in node.names if alias.name == 'system'
+            )
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call):
             continue
@@ -108,10 +118,13 @@ def python_call_findings(source: str) -> set[tuple[int, str]] | None:
             callable_name = None
         if isinstance(node.func, ast.Name) and callable_name in ('eval', 'exec'):
             found.add((node.lineno, 'PY-EVAL'))
-        if (isinstance(node.func, ast.Attribute)
-                and node.func.attr == 'system'
-                and isinstance(node.func.value, ast.Name)
-                and node.func.value.id == 'os'):
+        if (
+            (isinstance(node.func, ast.Attribute)
+             and node.func.attr == 'system'
+             and isinstance(node.func.value, ast.Name)
+             and node.func.value.id in os_aliases)
+            or (isinstance(node.func, ast.Name) and node.func.id in system_aliases)
+        ):
             found.add((node.lineno, 'PY-OS-SYSTEM'))
         if (
             isinstance(node.func, ast.Attribute)
@@ -176,7 +189,7 @@ def scan(root: Path, exclude: set[str] | None = None) -> list[dict]:
 
         for filename in sorted(filenames):
             file = current / filename
-            if file.suffix.lower() not in EXTENSIONS or file.is_symlink():
+            if (file.suffix.lower() not in EXTENSIONS and not file.name.lower().startswith(('dockerfile', '.env'))) or file.is_symlink():
                 continue
             relative = file.relative_to(root).as_posix()
             try:
@@ -214,6 +227,7 @@ def scan(root: Path, exclude: set[str] | None = None) -> list[dict]:
                 ))
                 continue
 
+            findings.extend({'file': relative, **item} for item in additional_findings(source, Path(relative)))
             extension = file.suffix.lower()
             # A valid Python AST is authoritative: regexes would otherwise
             # flag harmless assignments and function declarations.
