@@ -30,3 +30,11 @@ class CoverageTests(unittest.TestCase):
     def test_safe_workflow_and_placeholder(self):
         self.assertEqual(self.scan_one('.github/workflows/ci.yml','on: pull_request\npermissions:\n  contents: read'),[])
         self.assertEqual(self.scan_one('.env.example','TOKEN=change-me'),[])
+
+    def test_multiline_workflow_shell_interpolation(self):
+        expression = '$' + '{{ github.event.pull_request.title }}'
+        for marker in ('|', '>-'):
+            content = 'jobs:\n  test:\n    steps:\n      - run: ' + marker + '\n          echo "' + expression + '"\n'
+            self.assertIn('CI-SHELL-INTERPOLATION', {x['rule'] for x in self.scan_one('.github/workflows/ci.yml', content)})
+        safe = 'jobs:\n  test:\n    steps:\n      - run: |\n          echo "$TITLE"\n        env:\n          TITLE: ' + expression + '\n'
+        self.assertNotIn('CI-SHELL-INTERPOLATION', {x['rule'] for x in self.scan_one('.github/workflows/ci.yml', safe)})
