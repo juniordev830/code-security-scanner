@@ -47,9 +47,7 @@ def additional_findings(source, path):
         event_expression = re.compile(r'\$\{\{[^}]*github\.event\.(?:issue|pull_request)\.(?:title|body)\b')
         lines = source.splitlines()
         for i, line in enumerate(lines):
-            step = re.match(r'^(\s*)(?:-\s+)?run:\s*(.*)
-    return found
-, line)
+            step = re.match(r'^(\s*)(?:-\s+)?run:\s*(.*)$', line)
             if not step:
                 continue
             indent = len(step.group(1)) + (2 if line.lstrip().startswith('- ') else 0)
