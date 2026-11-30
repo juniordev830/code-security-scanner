@@ -44,6 +44,21 @@ def additional_findings(source, path):
             add(1,'CI-UNTRUSTED-HEAD','high','Privileged workflow references untrusted pull request head')
         if re.search(r'permissions:\s*write-all',source):
             add(1,'CI-WRITE-ALL','medium','Workflow grants broad write permissions')
-        if re.search(r'run:.*\$\{\{\s*github\.event\.(?:issue|pull_request)\.(?:title|body)',source):
-            add(1,'CI-SHELL-INTERPOLATION','high','Untrusted event text interpolated into shell command')
+        event_expression = re.compile(r'\$\{\{[^}]*github\.event\.(?:issue|pull_request)\.(?:title|body)\b')
+        lines = source.splitlines()
+        for i, line in enumerate(lines):
+            step = re.match(r'^(\s*)(?:-\s+)?run:\s*(.*)
+    return found
+, line)
+            if not step:
+                continue
+            indent = len(step.group(1)) + (2 if line.lstrip().startswith('- ') else 0)
+            script = step.group(2)
+            if re.fullmatch(r'[|>][0-9+-]*\s*(?:#.*)?', script):
+                for following in lines[i+1:]:
+                    if following.strip() and len(following) - len(following.lstrip()) <= indent:
+                        break
+                    script += '\n' + following
+            if event_expression.search(script):
+                add(i+1,'CI-SHELL-INTERPOLATION','high','Untrusted event text interpolated into shell command')
     return found
