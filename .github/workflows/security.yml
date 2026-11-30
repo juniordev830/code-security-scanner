@@ -42,13 +42,13 @@ jobs:
         run: |
           python - <<'PY'
           import os, pathlib, subprocess
-          args=['python','.security-tools/scanner.py','.', '--exclude','.security-tools','--exclude','.security-reports','--fail-on','high']
+          args=['python','.security-tools/scanner.py','.', '--exclude','.security-tools','--exclude','security-reports','--fail-on','high']
           for name in os.getenv('EXCLUDE_NAMES','').split(','):
               if name.strip(): args += ['--exclude',name.strip()]
-          pathlib.Path('.security-reports').mkdir(exist_ok=True)
+          pathlib.Path('security-reports').mkdir(exist_ok=True)
           codes=[]
           for format, filename in [('json','security.json'),('sarif','security.sarif')]:
-              with open('.security-reports/'+filename,'w') as output:
+              with open('security-reports/'+filename,'w') as output:
                   codes.append(subprocess.run(args+['--format',format],stdout=output).returncode)
           raise SystemExit(max(codes))
           PY
@@ -57,6 +57,6 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: security-source-${{ github.run_id }}
-          path: .security-reports/
+          path: security-reports/
           retention-days: 14
           if-no-files-found: error
