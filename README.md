@@ -49,3 +49,9 @@ Ao integrar a biblioteca diretamente em outro sistema, `scan()` agora exige uma 
 ## Código e roteiro de estudo
 
 Como sinalizar uma leitura incompleta sem produzir a impressão de que toda a base foi verificada? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
+
+## Cobertura adicional e triagem
+
+Agora lê também JSON, YAML, TOML, arquivos `.env*` e Dockerfiles, mantendo o limite de leitura e a falha por análise incompleta. Detecta formatos conhecidos de credenciais GitHub/AWS e chaves privadas sem reproduzir valores em JSON/SARIF, SQL interpolado em chamadas Python, desativação de TLS, pickle/YAML inseguros, root explícito e possíveis segredos em Docker, e combinações arriscadas em workflows privilegiados. Exemplos de SQL com parâmetros e TLS validado permanecem limpos.
+
+Um achado é uma indicação para revisão: concatenação de fragmentos SQL constantes pode gerar falso positivo; aliases, autorização, CSRF, SSRF, CORS e fluxos de dados exigem análise especializada. Ausência de achados não comprova ausência de vulnerabilidades. Dependências requerem auditoria contra bases atualizadas, separada deste scanner. Rotacione credenciais confirmadas antes de remover ocorrências do código; nunca copie valores para issues ou logs.
