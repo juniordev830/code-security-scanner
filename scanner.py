@@ -9,6 +9,7 @@ import re
 import stat
 import tokenize
 from pathlib import Path
+from urllib.parse import quote
 from security_rules import additional_findings
 
 # Match each rule only against languages it is intended to analyze.
@@ -46,7 +47,9 @@ def sarif_report(findings: list[dict]) -> dict:
             'message': {'text': finding['message']},
             'locations': [{
                 'physicalLocation': {
-                    'artifactLocation': {'uri': finding['file']},
+                    'artifactLocation': {
+                        'uri': quote(finding['file'], safe='/', errors='surrogateescape'),
+                    },
                     'region': {'startLine': finding['line']},
                 }
             }],

@@ -16,7 +16,7 @@ python scanner.py ./meu-projeto --exclude fixtures --fail-on medium
 python scanner.py ./meu-projeto --format sarif > scan-results.sarif
 ```
 
-Use `--exclude` com nomes de pastas para ignorar diretórios adicionais em qualquer nível. O argumento pode ser repetido. Com `--fail-on medium`, achados médios e altos retornam código 1. O padrão continua sendo `high`, e `none` mantém código 0 para achados de regra; **uma varredura incompleta sempre retorna código 2**, independentemente desse parâmetro.
+Use `--exclude` com nomes de pastas para ignorar diretórios adicionais em qualquer nível. O argumento pode ser repetido. No SARIF, os nomes de arquivos são codificados como URIs relativas para que espaços, acentos e caracteres reservados não desviem a localização; no JSON, o caminho continua literal. Com `--fail-on medium`, achados médios e altos retornam código 1. O padrão continua sendo `high`, e `none` mantém código 0 para achados de regra; **uma varredura incompleta sempre retorna código 2**, independentemente desse parâmetro.
 
 ## Testes
 
