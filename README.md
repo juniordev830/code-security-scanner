@@ -60,6 +60,8 @@ Um achado é uma indicação para revisão: concatenação de fragmentos SQL con
 
 `security.yml` roda em PRs (incluindo dependências), pushes na main, tags `v*`, execução manual e semanalmente. Falha em achados altos ou varredura incompleta e preserva JSON/SARIF redigidos como artifacts por 14 dias. Não usa secrets da aplicação nem permissões de escrita. O workflow é reutilizável por outros repositórios, com scanner e actions fixados por SHA; exclusões só se justificam para diretórios de dados revisados e devem ser documentadas. Não há upload automático para Code Scanning: SARIF é entregue como artifact, sem depender de licença ou ampliar permissões.
 
+Quando a versão do scanner é atualizada neste workflow, repositórios que chamam uma revisão anterior do arquivo continuam usando o scanner antigo. Para adotar a nova versão, atualize a referência do workflow no repositório consumidor e valide o CI dele antes de integrar.
+
 Este gate de fonte não consulta banco de CVEs. Execute os gates existentes de npm/pip e revisão de autenticação, autorização, XSS, CSRF, SSRF, CORS e WebSockets conforme o projeto. Aprovação deste workflow isoladamente não é homologação de produção.
 
 O workflow reutilizável também executa Bandit 1.9.4 em Python, bloqueando severidade alta com confiança média ou alta e qualquer erro de análise. Seu relatório exportado contém somente regra, localização e classificação; trechos de código e mensagens que possam repetir valores são removidos antes do artifact. Dependências Python continuam sob os gates pip-audit dos projetos que as utilizam. Nenhuma dessas ferramentas comprova regras de autorização ou conformidade por si só.
