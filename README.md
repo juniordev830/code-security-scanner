@@ -4,6 +4,38 @@
 
 Analisador estático **somente leitura**, baseado em regras; procura construções que merecem revisão em Python/JavaScript/TypeScript. Emite JSON com arquivo, linha, severidade e regra.
 
+## Mapa de arquitetura
+
+<!-- mapa-arquitetura: referencia-2026-12-17 -->
+
+```mermaid
+flowchart TD
+  subgraph MAPA["Análise estática local"]
+    A("Entrada e opções<br/>scanner.py · main")
+    B("Leitura limitada de fontes<br/>scanner.py · scan")
+    C("Regras Python e web<br/>scanner.py")
+    D("Regras adicionais<br/>security_rules.py")
+    E("Achados em memória<br/>scan")
+    F("Saída de revisão<br/>JSON / SARIF / contagens")
+    A -->|"seleciona pasta"| B
+    B -->|"analisa texto"| C
+    B -->|"analisa texto"| D
+    C -->|"indica achados"| E
+    D -->|"indica achados"| E
+    B -->|"indica leitura incompleta"| E
+    E -->|"formata"| F
+  end
+  classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440
+  classDef output fill:#e6f4ea,stroke:#82a993,color:#20362b
+  class A,B,C,D,E card
+  class F output
+  style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642
+  linkStyle default stroke:#51466e,stroke-width:2px
+```
+
+O [scanner](scanner.py) lê arquivos locais, aplica [regras adicionais](security_rules.py)
+e prepara relatórios. Não executa os arquivos analisados.
+
 ## Estado
 
 **MVP funcional / projeto inicial de portfólio.** Implementa o núcleo descrito abaixo, mas não é produto pronto para produção.
@@ -14,9 +46,15 @@ Analisador estático **somente leitura**, baseado em regras; procura construçõ
 python scanner.py ./meu-projeto
 python scanner.py ./meu-projeto --exclude fixtures --fail-on medium
 python scanner.py ./meu-projeto --format sarif > scan-results.sarif
+python scanner.py ./meu-projeto --format counts
 ```
 
 Use `--exclude` com nomes de pastas para ignorar diretórios adicionais em qualquer nível. O argumento pode ser repetido. No SARIF, os nomes de arquivos são codificados como URIs relativas para que espaços, acentos e caracteres reservados não desviem a localização; no JSON, o caminho continua literal. Com `--fail-on medium`, achados médios e altos retornam código 1. O padrão continua sendo `high`, e `none` mantém código 0 para achados de regra; **uma varredura incompleta sempre retorna código 2**, independentemente desse parâmetro.
+
+Com `--format counts`, a saída contém apenas total, contagens por severidade
+e quantidade de leituras incompletas (estas também são contadas como achados
+altos). Não inclui nomes de arquivos, regras, linhas nem mensagens. Os códigos
+de saída permanecem iguais, inclusive 2 para varredura incompleta.
 
 ## Testes
 
@@ -28,7 +66,7 @@ O GitHub Actions executa os testes automaticamente em pushes e pull requests.
 
 ## Segurança e limitações
 
-Regras simples geram falsos positivos e falsos negativos; nunca executa os arquivos. As regras `PY-EVAL` e `PY-SHELL` são aplicadas somente a Python, enquanto `WEB-INNERHTML` verifica JavaScript/TypeScript (inclusive JSX/TSX). Em arquivos Python com sintaxe válida, utiliza a AST para detectar chamadas (inclusive nas expressões de f-strings), evitando falsos positivos de atribuições e declarações. Quando não é possível analisar a sintaxe, usa um fallback lexical que mascara strings e comentários. Não executa o código analisado. Mantém a numeração das linhas. Não é uma análise de fluxo: aliases e chamadas dinâmicas ainda podem escapar, e arquivos com sintaxe inválida recebem apenas uma verificação heurística. Regras web continuam heurísticas.
+Regras simples geram falsos positivos e falsos negativos; nunca executa os arquivos. As regras `PY-EVAL` e `PY-SHELL` são aplicadas somente a Python, enquanto `WEB-INNERHTML` verifica JavaScript/TypeScript (inclusive JSX/TSX). Fontes UTF-8 podem conter BOM inicial, removido antes da análise sem alterar o arquivo nem os números de linha. Em arquivos Python com sintaxe válida, utiliza a AST para detectar chamadas (inclusive nas expressões de f-strings), evitando falsos positivos de atribuições e declarações. Quando não é possível analisar a sintaxe, usa um fallback lexical que mascara strings e comentários. Não executa o código analisado. Mantém a numeração das linhas. Não é uma análise de fluxo: aliases e chamadas dinâmicas ainda podem escapar, e arquivos com sintaxe inválida recebem apenas uma verificação heurística. Regras web continuam heurísticas.
 
 A leitura de cada arquivo é limitada a 256 KB, inclusive quando o arquivo muda durante a leitura. Arquivos grandes, fontes ilegíveis, caminhos que não sejam arquivos regulares e diretórios que não possam ser percorridos geram o achado `SCAN-INCOMPLETE` e fazem a execução retornar código 2. Assim, uma pasta inacessível não é apresentada silenciosamente como uma varredura limpa. Links simbólicos e dependências/pastas excluídas não são seguidos. Não substitui Semgrep, SAST nem auditoria de segurança.
 

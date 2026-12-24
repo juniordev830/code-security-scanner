@@ -26,6 +26,18 @@ class IncompleteScanTests(unittest.TestCase):
                 [('large.py', 'SCAN-INCOMPLETE')],
             )
 
+    def test_byte_boundary_includes_bom_and_preserves_sources(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / 'fictional.py'
+            for size in (scanner.MAX_FILE_BYTES - 1, scanner.MAX_FILE_BYTES, scanner.MAX_FILE_BYTES + 1):
+                raw = b'\xef\xbb\xbf#' + b' ' * (size - 4)
+                source.write_bytes(raw)
+                findings = scanner.scan(root)
+                self.assertEqual([item['rule'] for item in findings],
+                                 [] if size <= scanner.MAX_FILE_BYTES else ['SCAN-INCOMPLETE'])
+                self.assertEqual(source.read_bytes(), raw)
+
     def test_unreadable_file_is_reported_as_incomplete(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
