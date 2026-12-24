@@ -218,7 +218,7 @@ def scan(root: Path, exclude: set[str] | None = None) -> list[dict]:
                         root, file, 'File exceeds 256 KB and was not scanned'
                     ))
                     continue
-                source = raw.decode('utf-8')
+                source = raw.decode('utf-8-sig')
             except UnicodeDecodeError:
                 findings.append(incomplete_finding(
                     root, file, 'Source file is not valid UTF-8 and was not scanned'
@@ -269,7 +269,7 @@ def main() -> int:
                      help='skip an additional directory name (repeatable)')
     cli.add_argument('--fail-on', choices=('high', 'medium', 'none'), default='high',
                      help='minimum severity that returns exit code 1 (default: high)')
-    cli.add_argument('--format', choices=('json', 'sarif'), default='json',
+    cli.add_argument('--format', choices=('json', 'sarif', 'counts'), default='json',
                      help='output format for findings (default: json)')
     args = cli.parse_args()
     if any(not name or name in {'.', '..'} or '/' in name or '\\' in name for name in args.exclude):
@@ -278,10 +278,17 @@ def main() -> int:
     if not path.is_dir():
         cli.error('directory not found')
     findings = scan(path, exclude=set(args.exclude))
-    report = sarif_report(findings) if args.format == 'sarif' else {
-        'findings': findings,
-        'total': len(findings),
-    }
+    if args.format == 'counts':
+        report = {
+            'total': len(findings),
+            'counts': {level: sum(item['severity'] == level for item in findings)
+                       for level in ('high', 'medium')},
+            'incomplete': sum(item['rule'] == INCOMPLETE_SCAN_RULE for item in findings),
+        }
+    elif args.format == 'sarif':
+        report = sarif_report(findings)
+    else:
+        report = {'findings': findings, 'total': len(findings)}
     print(json.dumps(report, indent=2))
     # A partial scan is never considered clean, even with --fail-on none.
     if any(item['rule'] == INCOMPLETE_SCAN_RULE for item in findings):
