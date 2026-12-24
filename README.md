@@ -25,6 +25,18 @@ flowchart TD
     B -->|"indica leitura incompleta"| E
     E -->|"formata"| F
   end
+  subgraph CI["Gate CI reutilizável"]
+    G("Bandit 1.9.4")
+    H("JSON bruto temporário<br/>fora da árvore")
+    I("Validação e redação")
+    J("Artifact seguro e código de saída")
+    G -->|"salva via -o"| H
+    H -->|"valida estrutura"| I
+    I -->|"sem trechos de fonte"| J
+    F -->|"relatórios próprios"| J
+  end
+  class G,H,I card
+  class J output
   classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440
   classDef output fill:#e6f4ea,stroke:#82a993,color:#20362b
   class A,B,C,D,E card
@@ -103,3 +115,5 @@ Quando a versão do scanner é atualizada neste workflow, repositórios que cham
 Este gate de fonte não consulta banco de CVEs. Execute os gates existentes de npm/pip e revisão de autenticação, autorização, XSS, CSRF, SSRF, CORS e WebSockets conforme o projeto. Aprovação deste workflow isoladamente não é homologação de produção.
 
 O workflow reutilizável também executa Bandit 1.9.4 em Python, bloqueando severidade alta com confiança média ou alta e qualquer erro de análise. Seu relatório exportado contém somente regra, localização e classificação; trechos de código e mensagens que possam repetir valores são removidos antes do artifact. Dependências Python continuam sob os gates pip-audit dos projetos que as utilizam. Nenhuma dessas ferramentas comprova regras de autorização ou conformidade por si só.
+
+O gate usa um arquivo temporário privado fora da árvore para receber o JSON do Bandit, independentemente do progresso textual em stdout. Apenas o relatório redigido é exportado; arquivo ausente, truncado, estrutura inválida ou erro de análise impede aprovação. O código de saída da ferramenta é preservado quando o relatório é válido e sem erros de análise. A suíte testa o próprio trecho Python do workflow com um processo simulado; a execução do Bandit fixado também ocorre no CI.

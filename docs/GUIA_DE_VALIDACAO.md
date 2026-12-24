@@ -14,6 +14,8 @@ Scanner estático somente leitura de construções suspeitas em Python, JS e TS,
 
 Ao alterar funcionalidade, registrar no PR os comandos executados e os resultados; não tratar verificações não executadas como aprovadas.
 
+A suíte inclui testes do trecho Python real de `.github/workflows/security.yml`: progresso textual misturado com stdout, relatório ausente ou inválido, erro de análise com saída zero, achado alto e preservação de códigos de saída não zero. Os testes verificam a remoção do arquivo temporário bruto e a redação de trechos privados. O workflow de segurança do próprio scanner executa adicionalmente o Bandit 1.9.4 e publica somente relatórios redigidos.
+
 ## Cenários a incluir na regressão
 
 Testar symlinks, diretórios ignorados, limites de tamanho, encoding inválido, false positives e o código de saída de `--fail-on`.

@@ -61,19 +61,32 @@ jobs:
         if: always()
         run: |
           python - <<'PYTHON'
-          import json, pathlib, subprocess
-          result=subprocess.run(['python','-m','bandit','-r','.', '-x','./node_modules,./.security-tools,./.git','-lll','-ii','-f','json'],capture_output=True,text=True)
-          pathlib.Path('security-reports').mkdir(exist_ok=True)
+          import json, os, pathlib, subprocess, sys, tempfile
+          # Bandit may write Rich progress to stdout even with JSON output.
+          # Keep raw excerpts outside the scanned tree and uploaded artifacts.
           try:
-              report=json.loads(result.stdout)
-          except ValueError:
-              raise SystemExit('Python SAST did not produce a complete report')
+              with tempfile.TemporaryDirectory(dir=os.getenv('RUNNER_TEMP') or None) as folder:
+                  if pathlib.Path(folder).resolve().is_relative_to(pathlib.Path.cwd()):
+                      raise ValueError('temporary directory inside scan root')
+                  raw=pathlib.Path(folder)/'bandit.json'
+                  result=subprocess.run([sys.executable,'-m','bandit','-r','.', '-x','./node_modules,./.security-tools,./.git','-lll','-ii','-f','json','-o',str(raw)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                  report=json.loads(raw.read_text(encoding='utf-8'))
+                  if not isinstance(report,dict) or any(
+                      not isinstance(report.get(key),list) or
+                      any(not isinstance(item,dict) for item in report[key])
+                      for key in ('results','errors')
+                  ):
+                      raise ValueError('unexpected report structure')
+          except (OSError, ValueError):
+              print('Python SAST did not produce a complete report', file=sys.stderr)
+              raise SystemExit(2)
+          pathlib.Path('security-reports').mkdir(exist_ok=True)
           safe={'tool':'bandit 1.9.4','threshold':'high severity, medium confidence', 'findings':[],'errors':[]}
           for item in report.get('results',[]):
               safe['findings'].append({key:item.get(key) for key in ['test_id','test_name','filename','line_number','issue_severity','issue_confidence','more_info']})
           for item in report.get('errors',[]):
               safe['errors'].append({'filename':item.get('filename'),'message':'analysis failed'})
-          pathlib.Path('security-reports/bandit.json').write_text(json.dumps(safe,indent=2))
+          pathlib.Path('security-reports/bandit.json').write_text(json.dumps(safe,indent=2),encoding='utf-8')
           raise SystemExit(2 if safe['errors'] else result.returncode)
           PYTHON
       - name: Upload redacted reports
