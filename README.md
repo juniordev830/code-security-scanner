@@ -68,6 +68,41 @@ e quantidade de leituras incompletas (estas também são contadas como achados
 altos). Não inclui nomes de arquivos, regras, linhas nem mensagens. Os códigos
 de saída permanecem iguais, inclusive 2 para varredura incompleta.
 
+## Candidato CLI local 0.1.0
+
+O ZIP reproduzível inclui apenas os dois módulos Python, guia de uso e
+manifesto SHA-256. Não inclui o workflow do GitHub, executáveis, runtime
+Python, Bandit, fontes do operador nem relatórios. Python 3.12 é a versão
+validada; os imports em execução são da biblioteca padrão.
+
+```sh
+mkdir -p dist
+python scripts/package_cli.py dist/code-security-scanner-0.1.0.zip
+python -m unittest discover -s tests -p test_package.py -v
+python scripts/benchmark_cli.py
+```
+
+O [guia do candidato](docs/USO_CANDIDATO.md) descreve verificação,
+instalação local, saída, privacidade e reversão. O repositório não contém
+licença autoral declarada; conforme a [documentação oficial do GitHub](https://docs.github.com/pt/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository),
+a disponibilização pública não equivale a uma licença de redistribuição.
+O candidato não constitui autorização comercial.
+
+Medição de referência em Linux x86-64 com Python 3.12.16, arquivos Python
+sintéticos de função simples, incluindo inicialização do processo, leitura,
+AST, regras e emissão JSON de contagens. Duas chamadas de aquecimento e dez
+amostras seriais por tamanho; sem rede:
+
+| Arquivos | Mediana (ms) | Máximo (ms) |
+| ---: | ---: | ---: |
+| 100 | 56,81 | 77,82 |
+| 1.000 | 148,18 | 170,92 |
+| 5.000 | 611,64 | 642,12 |
+
+Não é garantia de latência, nem caracterização de memória, árvores adversariais
+ou concorrência. O limite é por arquivo; use somente árvores locais autorizadas
+e de tamanho adequado ao ambiente.
+
 ## Testes
 
 ```bash
